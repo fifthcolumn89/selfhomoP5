@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP-P5 Self Homology Tool V1.0</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f8fafc; 
+            color: #334155; 
+            max-width: 900px; 
+            margin: 0 auto; 
+            padding: 30px; 
+        }
+        h2 { 
+            color: #0f172a; 
+            text-align: center; 
+            margin-bottom: 20px;
+        }
+        .panel { 
+            background: #ffffff; 
+            padding: 25px; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); 
+            margin-bottom: 25px; 
+            border: 1px solid #e2e8f0;
+        }
+        .form-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 15px; 
+            margin-bottom: 20px; 
+        }
+        .input-group { 
+            display: flex; 
+            flex-direction: column; 
+        }
+        label { 
+            font-weight: 600; 
+            margin-bottom: 6px; 
+            font-size: 13px; 
+            color: #475569; 
+        }
+        input { 
+            padding: 10px; 
+            border: 1px solid #cbd5e1; 
+            border-radius: 6px; 
+            font-size: 14px; 
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        button { 
+            background-color: #2563eb; 
+            color: white; 
+            border: none; 
+            padding: 12px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 15px; 
+            font-weight: 600; 
+            width: 100%; 
+            transition: background-color 0.2s; 
+        }
+        button:hover { 
+            background-color: #1d4ed8; 
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 10px; 
+            font-size: 14px;
+        }
+        th, td { 
+            padding: 12px 15px; 
+            text-align: left; 
+            border-bottom: 1px solid #e2e8f0; 
+        }
+        th { 
+            background-color: #f1f5f9; 
+            color: #0f172a; 
+            font-weight: 600;
+        }
+        .status-reject { 
+            background-color: #fef2f2; 
+            color: #991b1b; 
+            font-weight: 700; 
+        }
+        .status-accept { 
+            background-color: #f0fdf4; 
+            color: #166534; 
+            font-weight: 700; 
+        }
+    </style>
+</head>
+<body>
+
+    <h2>VIP-P5 Self Homology Tool V1.0</h2>
+    
+    <div class="panel">
+        <div class="form-grid">
+            <div class="input-group">
+                <label>Peptide Sequence</label>
+                <input type="text" id="peptide" placeholder="e.g., VLYGY...">
+            </div>
+            <div class="input-group">
+                <label>Query Coverage (%)</label>
+                <input type="number" id="coverage" placeholder="> 40">
+            </div>
+            <div class="input-group">
+                <label>Percent Identity (%)</label>
+                <input type="number" id="identity" placeholder="> 70">
+            </div>
+            <div class="input-group">
+                <label>E-value</label>
+                <input type="number" id="evalue" placeholder="< 10" step="any">
+            </div>
+        </div>
+        <button onclick="evaluateHit()">Add to Screening Log</button>
+    </div>
+
+    <div class="panel">
+        <table id="logTable">
+            <thead>
+                <tr>
+                    <th>Peptide Sequence</th>
+                    <th>Query Coverage</th>
+                    <th>Percent Identity</th>
+                    <th>E-value</th>
+                    <th>Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- New entries will be inserted here dynamically -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Listen for the "Enter" key on the last input to trigger the button
+        document.getElementById('evalue').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') { evaluateHit(); }
+        });
+
+        function evaluateHit() {
+            // Retrieve input values
+            const peptide = document.getElementById('peptide').value.trim();
+            const coverage = parseFloat(document.getElementById('coverage').value);
+            const identity = parseFloat(document.getElementById('identity').value);
+            const evalue = parseFloat(document.getElementById('evalue').value);
+
+            // Validation check to ensure all data is entered
+            if (!peptide || isNaN(coverage) || isNaN(identity) || isNaN(evalue)) {
+                alert("Please fill out all fields with valid numbers before screening.");
+                return;
+            }
+
+            // Apply the new binary logic
+            let decision = "ACCEPT";
+            let rowColorClass = "status-accept";
+            
+            // Reject condition: Coverage > 40 AND Identity > 70 AND E-value < 10
+            if (coverage > 40 && identity > 70 && evalue < 10) {
+                decision = "REJECT";
+                rowColorClass = "status-reject";
+            }
+
+            // Target the table body
+            const tableBody = document.getElementById('logTable').getElementsByTagName('tbody')[0];
+            
+            // Insert the new row at the top (index 0) so recent entries are always visible
+            const newRow = tableBody.insertRow(0);
+
+            // Populate the row with data and the calculated decision
+            newRow.innerHTML = `
+                <td><strong>${peptide}</strong></td>
+                <td>${coverage}</td>
+                <td>${identity}</td>
+                <td>${evalue}</td>
+                <td class="${rowColorClass}">${decision}</td>
+            `;
+
+            // Reset the form fields and snap cursor back to the first input for rapid data entry
+            document.getElementById('peptide').value = '';
+            document.getElementById('coverage').value = '';
+            document.getElementById('identity').value = '';
+            document.getElementById('evalue').value = '';
+            document.getElementById('peptide').focus();
+        }
+    </script>
+
+</body>
+</html>
